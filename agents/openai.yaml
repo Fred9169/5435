@@ -1,0 +1,5 @@
+interface:
+  display_name: "平面环境分析"
+  short_description: "上传户型图生成九宫方位与居住建议"
+  brand_color: "#3B82F6"
+  default_prompt: "Use $eight-mansions-floorplan to generate a self-contained floor-plan environmental analysis web page."

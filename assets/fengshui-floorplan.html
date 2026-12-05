@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>平面环境分析</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --line:#e3e6ea; --text:#2c2c2a;
+    --sub:#6b6f76; --primary:#3a6ea5; --ji:#2e7d32; --xiong:#c62828; --fu:#e65100;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6;}
+  header{padding:18px 22px;background:#fff;border-bottom:1px solid var(--line);}
+  header h1{margin:0 0 4px;font-size:18px;font-weight:600;}
+  header p{margin:0;color:var(--sub);font-size:12.5px;}
+  .wrap{display:flex;gap:18px;padding:18px;align-items:flex-start;flex-wrap:wrap;}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;}
+  .left{flex:1 1 480px;min-width:340px;}
+  .right{flex:1 1 320px;min-width:300px;}
+  .canvas-box{position:relative;background:#fafafa;border:1px dashed #cfd4da;border-radius:10px;min-height:240px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  canvas{max-width:100%;height:auto;display:block;}
+  .hint{color:var(--sub);font-size:13px;text-align:center;padding:40px 10px;}
+  .row{margin-bottom:14px;}
+  .row label{display:block;font-weight:500;margin-bottom:6px;font-size:13px;}
+  select,input[type=file]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;}
+  .compass-wrap{display:flex;align-items:center;gap:12px;}
+  .compass{width:110px;height:110px;border-radius:50%;background:#eef2f7;border:1px solid var(--line);cursor:crosshair;flex:0 0 auto;touch-action:none;}
+  .compass-tip{font-size:12px;color:var(--sub);}
+  .angle-ctrl{margin-top:10px;display:flex;flex-direction:column;gap:8px;}
+  .angle-ctrl input[type=range]{width:100%;cursor:pointer;}
+  .angle-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .angle-row input[type=number]{width:78px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px;text-align:center;}
+  .angle-row .btn.ghost{padding:7px 10px;}
+  .btn{padding:9px 14px;border:none;border-radius:8px;background:var(--primary);color:#fff;font-size:13px;cursor:pointer;}
+  .btn.ghost{background:#eef2f7;color:var(--text);border:1px solid var(--line);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:500;}
+  .badge.ji{background:#e8f5e9;color:var(--ji);}
+  .badge.xiong{background:#ffebee;color:var(--xiong);}
+  .badge.fu{background:#fff3e0;color:var(--fu);}
+  .badge.zhong{background:#eceff1;color:#546e7a;}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px;}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:center;}
+  th{background:#f3f5f8;}
+  .score-big{font-size:30px;font-weight:600;color:var(--primary);}
+  .note{font-size:12px;color:var(--sub);background:#fff8e1;border:1px solid #f3e2a8;border-radius:8px;padding:10px 12px;margin-top:10px;}
+  .tag-no{display:block;margin:6px 0;padding:8px 10px;border-radius:8px;background:#ffebee;color:#c62828;border:1px solid #ef9a9a;font-size:12.5px;line-height:1.5;}
+  .tag-ok{display:inline-block;padding:1px 7px;border-radius:12px;background:#e8f5e9;color:#2e7d32;font-size:12px;}
+  .legend{display:flex;gap:14px;font-size:12px;margin-top:8px;color:var(--sub);}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;}
+  .btn.mark-mode.active{background:var(--primary);color:#fff;}
+  .btn.adjust-toggle.active{background:#1a73e8;color:#fff;}
+  .marker-legend{display:flex;gap:12px;font-size:12px;margin-top:6px;color:var(--sub);flex-wrap:wrap;}
+  .marker-legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px;}
+  #status{margin-top:6px;font-size:12.5px;min-height:18px;}
+  #status.warn{color:#c62828;}
+  .modal-mask{position:fixed;inset:0;background:rgba(20,22,26,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:18px;}
+  .modal-box{background:#fff;border-radius:14px;max-width:840px;max-height:94vh;overflow:auto;padding:18px 22px;}
+  .modal-box h3{margin:0 0 8px;font-size:17px;}
+  .modal-box canvas{max-width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#fff;}
+  .sug-text{font-size:13px;line-height:1.75;margin:8px 0;}
+  .sug-text b{color:var(--primary);}
+  .tag-ok{color:#2e7d32;font-weight:600;}
+  .tag-no{color:#c62828;font-weight:600;}
+  .sug-foot{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+  .sug-foot a{text-decoration:none;}
+  .combo-item{display:block;margin:5px 0;padding:8px 10px;border-radius:8px;font-size:12.5px;line-height:1.55;}
+  .combo-no{background:#ffebee;color:#c62828;border:1px solid #ef9a9a;}
+  .combo-ok{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7;}
+  .combo-sev{font-weight:600;}
+</style>
+</head>
+<body>
+<header>
+  <h1>平面环境分析</h1>
+  <p>上传房屋平面图 → 标定正北与大门 → 自动九宫划分、按方位格局算法评估宜居度、可视化叠加。采用「门上起伏位」算法：以大门所在方位为评估起点。</p>
+</header>
+
+<div class="wrap">
+  <div class="panel left">
+    <div class="canvas-box" id="canvasBox">
+      <div class="hint" id="hint">请先上传房屋平面图（JPG / PNG）</div>
+      <canvas id="cv" style="display:none;"></canvas>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:rgba(46,125,50,.55)"></i>宜居方（生气·延年·天医）</span>
+      <span><i class="dot" style="background:rgba(255,152,0,.6)"></i>伏位（大门）</span>
+      <span><i class="dot" style="background:rgba(198,40,40,.55)"></i>不宜方（绝命·五鬼·六煞·祸害）</span>
+      <span><i class="dot" style="background:rgba(120,124,130,.45)"></i>中宫</span>
+    </div>
+    <div class="marker-legend">
+      <span><i style="background:#c62828"></i>大门（可多个，第一个为起伏位主门）</span>
+      <span><i style="background:#1565c0"></i>主卧/次卧（可多个）</span>
+      <span><i style="background:#ef6c00"></i>灶台</span>
+      <span><i style="background:#8e24aa"></i>厕所（可多个）</span>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <div class="panel right">
+    <div class="row">
+      <label>1. 上传平面图</label>
+      <input type="file" id="file" accept="image/png,image/jpeg" />
+    </div>
+
+    <div class="row">
+      <label>2. 标定正北方向（点击圆盘，或用下方滑杆/数字框精确设定图上“北”指向，0°=图上指向上方）</label>
+      <div class="compass-wrap">
+        <svg class="compass" id="compass" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="46" fill="#eef2f7" stroke="#cfd4da"/>
+          <g id="needle" transform="rotate(0 50 50)">
+            <line x1="50" y1="50" x2="50" y2="12" stroke="#c62828" stroke-width="3" marker-end="url(#ah)"/>
+          </g>
+          <defs><marker id="ah" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#c62828"/></marker></defs>
+          <circle cx="50" cy="50" r="4" fill="#c62828"/>
+          <text x="50" y="9" text-anchor="middle" font-size="9" fill="#c62828">北</text>
+          <text x="50" y="96" text-anchor="middle" font-size="9" fill="#6b6f76">南</text>
+          <text x="95" y="53" text-anchor="middle" font-size="9" fill="#6b6f76">东</text>
+          <text x="5" y="53" text-anchor="middle" font-size="9" fill="#6b6f76">西</text>
+        </svg>
+        <div class="compass-tip">当前图上北角度：<b id="northVal">0°</b><br/>（0°=图上指向上方）</div>
+      </div>
+      <div class="angle-ctrl">
+        <input type="range" id="northRange" min="0" max="359" step="1" value="0" />
+        <div class="angle-row">
+          <button class="btn ghost" id="northMinus5" type="button">−5°</button>
+          <button class="btn ghost" id="northMinus1" type="button">−1°</button>
+          <input type="number" id="northNum" min="0" max="359" step="1" value="0" />
+          <button class="btn ghost" id="northPlus1" type="button">+1°</button>
+          <button class="btn ghost" id="northPlus5" type="button">+5°</button>
+          <button class="btn ghost" id="northUp" type="button">北朝上 0°</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>3. 调整九宫框（点击进入调整模式，拖拽移动、四角缩放对准房屋主体，四边与墙外缘对齐）</label>
+      <div class="btns">
+        <button class="btn ghost adjust-toggle" id="adjustToggle">调整九宫框</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>4. 标定点位（先选类型，再点击平面图对应位置；大门自动定为伏位起点）</label>
+      <div class="btns">
+        <button class="btn ghost mark-mode active" data-mode="door" id="mmDoor">大门</button>
+        <button class="btn ghost mark-mode" data-mode="master" id="mmMaster">主卧</button>
+        <button class="btn ghost mark-mode" data-mode="bedroom" id="mmBedroom">次卧</button>
+        <button class="btn ghost mark-mode" data-mode="stove" id="mmStove">灶台</button>
+        <button class="btn ghost mark-mode" data-mode="toilet" id="mmToilet">厕所</button>
+      </div>
+      <div class="btns">
+        <button class="btn ghost" id="clearMarks">清除所有标记</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>5. 生成环境分析报告</label>
+      <div class="btns">
+        <button class="btn" id="gen" disabled>生成环境分析报告</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>6. 导出与建议</label>
+      <div class="btns">
+        <button class="btn ghost" id="exportImg" disabled>导出叠加图</button>
+        <button class="btn ghost" id="exportTxt" disabled>导出分析报告</button>
+        <button class="btn ghost" id="suggestBtn" disabled>调整建议（灶/厕方位建议图）</button>
+      </div>
+    </div>
+
+    <div id="report" style="margin-top:14px;"><p class="sug-text">标好大门与房间后，点击「生成环境分析报告」即可生成。</p></div>
+
+    <div class="note" style="margin-top:14px;">
+      说明：本工具采用「门上起伏位」算法——以大门所在方位为评估起点，套方位格局算法向八方划分九宫，各宫据此评估宜居度。纯前端无法可靠“自动识别”坐向与门向，故由你标定正北与大门，系统按算法精确计算并叠加。
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="adviceModal">
+  <div class="modal-box">
+    <h3>灶台 / 厕所 调整建议 · 方位建议图</h3>
+    <div id="adviceText"></div>
+    <canvas id="adviceCv"></canvas>
+    <div class="sug-foot">
+      <a class="btn" id="adviceDownload" download="平面环境方位建议图.png">下载方位建议图（PNG）</a>
+      <button class="btn ghost" id="adviceClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== 大游年算法（与八宅看房助手 utils/rules/constants.js 完全一致） ===== */
+const YOUNIAN_TABLE = {
+  乾:{乾:'伏位',坎:'六煞',艮:'天医',震:'五鬼',巽:'祸害',离:'延年',坤:'绝命',兑:'生气'},
+  坎:{坎:'伏位',艮:'五鬼',震:'天医',巽:'生气',离:'延年',坤:'绝命',兑:'祸害',乾:'六煞'},
+  艮:{艮:'伏位',震:'六煞',巽:'绝命',离:'祸害',坤:'生气',兑:'延年',乾:'天医',坎:'五鬼'},
+  震:{震:'伏位',巽:'延年',离:'生气',坤:'祸害',兑:'绝命',乾:'五鬼',坎:'天医',艮:'六煞'},
+  巽:{巽:'伏位',离:'天医',坤:'延年',兑:'绝命',乾:'生气',坎:'祸害',艮:'五鬼',震:'六煞'},
+  离:{离:'伏位',坤:'六煞',兑:'五鬼',乾:'绝命',坎:'延年',艮:'祸害',震:'生气',巽:'天医'},
+  坤:{坤:'伏位',兑:'天医',乾:'延年',坎:'生气',艮:'绝命',震:'祸害',巽:'六煞',离:'五鬼'},
+  兑:{兑:'伏位',乾:'生气',坤:'延年',艮:'天医',坎:'祸害',震:'绝命',巽:'六煞',离:'五鬼'},
+};
+const JI_XING=['生气','天医','延年','伏位'];
+const XIONG_XING=['绝命','五鬼','六煞','祸害'];
+const REVERSE_GUA={'坎':'北','艮':'东北','震':'东','巽':'东南','离':'南','坤':'西南','兑':'西','乾':'西北'};
+const DONG_SI=['坎','震','巽','离'];
+const SCORE={'生气':95,'延年':85,'天医':75,'伏位':60,'祸害':40,'六煞':30,'五鬼':20,'绝命':10};
+const ADVICE={
+  生气:{t:'最旺生气，宜客厅、书房、大门或生旺位；忌厕所、杂物压制。',r:'客厅/书房/大门'},
+  延年:{t:'主和睦长寿，宜主卧、夫妻房、床位。',r:'主卧/夫妻房'},
+  天医:{t:'主健康，宜主卧、老人房、书房。',r:'主卧/老人房/书房'},
+  伏位:{t:'平稳安定，宜神位、祖先牌位、书房、储藏。',r:'神位/书房/储藏'},
+  绝命:{t:'大凶，宜厕所、浴室、杂物间或空置；忌卧室、大门、厨房、床位。',r:'厕所/杂物间'},
+  五鬼:{t:'主是非，宜厕所、储物化煞；忌卧室、大门。',r:'厕所/储物'},
+  六煞:{t:'主桃花口舌，宜阳台、浴室；忌书房、卧室、大门。',r:'阳台/浴室'},
+  祸害:{t:'主官非，宜厕所、储物；忌大门、主卧、厨房。',r:'厕所/储物'},
+};
+// 房间落在各宫位（尤其不好宫位）会出现的具体问题（八宅派常用断语）
+const ROOM_PROBLEM = {
+  stove:{ // 灶台（饮食之火）
+    '生气':'宜居方安灶，旺财旺丁、家运昌隆（最利）。',
+    '延年':'宜居方安灶，夫妻和睦、健康增寿。',
+    '天医':'宜居方安灶，家人健康少病、易康复。',
+    '伏位':'平稳可用，但非最旺；灶口（操作面）宜朝向宜居方。',
+    '绝命':'大凶！破财损丁，易有刀伤血光、重病意外，灶火冲绝命最忌。',
+    '五鬼':'易生火灾、家人脾气暴躁、口舌官非不断。',
+    '六煞':'桃花淫乱、夫妻失和、破财漏财。',
+    '祸害':'口舌是非、肠胃疾病、易惹官司。',
+    '中宫':'灶压宅心大忌，主心腹脾胃之疾、家宅不宁。',
+  },
+  toilet:{ // 厕所（排污之地）
+    '生气':'污秽压旺气，败财损丁、家运不兴。',
+    '延年':'污秽损寿，夫妻失和、健康下滑。',
+    '天医':'秽气伤身，家人多病难愈。',
+    '伏位':'犯冲伏位，败运、家宅不宁。',
+    '绝命':'(不宜方得用)宜，排污化煞，反为有利。',
+    '五鬼':'(不宜方得用)宜，以污镇五鬼煞。',
+    '六煞':'(不宜方得用)宜，以污制桃花煞。',
+    '祸害':'(不宜方得用)宜，化是非煞。',
+    '中宫':'厕占中宫大忌，秽气居中，全家健康受损、心腹之疾。',
+  },
+  bedroom:{ // 卧室（休养之地，主卧/次卧通用；主卧压凶更重）
+    '生气':'宜居方卧房，睡眠安稳、精力充沛、利事业。',
+    '延年':'宜居方卧房，夫妻和睦、增寿安康。',
+    '天医':'宜居方卧房，病气少、小病易康复。',
+    '伏位':'平稳可用，但偏静缺生气，久住偏平淡。',
+    '绝命':'大凶！重病短寿、意外伤身，卧室最忌（主卧尤甚）。',
+    '五鬼':'多梦惊悸、是非官非、家人易烦躁。',
+    '六煞':'桃花外遇、夫妻不和、精神不振。',
+    '祸害':'口舌不断、小人官非、健康欠佳。',
+    '中宫':'卧室占中宫，气散不聚，睡眠不安、运势漂浮。',
+  },
+};
+ROOM_PROBLEM.master = ROOM_PROBLEM.bedroom;   // 主卧与次卧凶方问题通用
+
+/* ===== 多宫组合复合推演（格局层，单点之上） ===== */
+// 八卦对宫 / 相邻（固定，与宅卦无关）
+const OPPOSITE={'坎':'离','离':'坎','艮':'坤','坤':'艮','震':'兑','兑':'震','巽':'乾','乾':'巽'};
+const ADJ={'坎':['乾','艮'],'艮':['坎','震'],'震':['艮','巽'],'巽':['震','离'],'离':['巽','坤'],'坤':['离','兑'],'兑':['坤','乾'],'乾':['兑','坎']};
+// 八星重要度（用于组合严重性排序与领域表述）
+const GUA_IMPORTANCE={'生气':10,'延年':9,'天医':8,'伏位':7,'绝命':6,'五鬼':5,'六煞':4,'祸害':3};
+// 各星主管领域（用于组合推演“会影响什么”）
+const GUA_DOMAIN={'生气':'财丁、生机','延年':'夫妻、健康、长寿','天医':'健康、病愈','伏位':'根基、稳定','绝命':'破财、损丁、意外','五鬼':'血光、口舌、是非','六煞':'桃花、失财','祸害':'口舌、肠胃、官非','中宫':'宅心、健康中枢'};
+// 由星名反查当前宅卦下所在宫（用于“三吉方/四凶方”组合判断）
+function guaByStar(star){
+  if(!zhaiGua) return null;
+  for(const g in YOUNIAN_TABLE[zhaiGua]) if(YOUNIAN_TABLE[zhaiGua][g]===star) return g;
+  return null;
+}
+// 组合推演：返回结论数组 {sev:'大忌'|'中忌'|'轻忌'|'优', area, text, fix}
+// 说明：吉方闲置（D 系列）按中性处理，不报错、不提示占满。
+function deduceCombo(){
+  if(!zhaiGua) return [];
+  const occ={};                                  // gua → [房间类型]
+  const add=(g,t)=>{ if(g && g!=='中'){ (occ[g]=occ[g]||[]).push(t); } };
+  doorGuas.forEach(g=>add(g,'door'));
+  masterGuas.forEach(g=>add(g,'master'));
+  bedroomGuas.forEach(g=>add(g,'bedroom'));
+  if(stoveGua) add(stoveGua,'stove');
+  toiletGuas.forEach(g=>add(g,'toilet'));
+  const starOf=g=> YOUNIAN_TABLE[zhaiGua][g];
+  const isJi=g=> JI_XING.indexOf(starOf(g))>=0;
+  const isXiong=g=> XIONG_XING.indexOf(starOf(g))>=0;
+  const has=(g,t)=> occ[g] && occ[g].indexOf(t)>=0;
+  const keyBed=g=> has(g,'master')||has(g,'bedroom');
+  const res=[];
+  const push=(sev,area,text,fix)=> res.push({sev,area,text,fix});
+  const guas=Object.keys(occ);
+
+  // C1 卧室类（主卧/次卧）尽落凶方或中宫，无一吉方可卧 → 格局大忌
+  const bedGuas=guas.filter(g=> keyBed(g));
+  if(bedGuas.length>=2 && bedGuas.every(g=> !isJi(g))){
+    push('大忌','卧室布局','全家休养之所（主卧/次卧）尽落四不宜方或中宫，无宜居方可卧，健康运全面受压，老人小孩尤甚。','建议至少将一间卧室移至生气/延年/天医等吉方。');
+  }
+
+  // C2 吉方被厕所污占（三吉方尽污=大忌；≥2 吉方被污=中忌）。单点已报，此处看“组合程度”
+  const jis=['生气','延年','天医'];
+  const jiToilet=jis.filter(s=>{ const g=guaByStar(s); return g && has(g,'toilet'); });
+  if(jiToilet.length===3){
+    push('大忌','厕所布局','生气、延年、天医三宜居方尽被厕所占据，旺气尽污，财丁双损、家运不兴。','建议将厕所移至四凶方（以污化煞），腾出吉方作卧/厅。');
+  } else if(jiToilet.length>=2){
+    push('中忌','厕所布局', jiToilet.map(s=>REVERSE_GUA[guaByStar(s)]+'('+s+')').join('、')+'等宜居方被厕所污占，旺气受损、财丁暗耗。','建议将厕所移至四凶方。');
+  }
+
+  // A 对宫相冲：一宫为吉（主卧/大门）、对宫为凶（灶/厕/卧），或反之
+  const handledOpp=new Set();
+  guas.forEach(g=>{
+    const o=OPPOSITE[g];
+    if(handledOpp.has(o)) return;
+    if(!occ[o]){ handledOpp.add(g); handledOpp.add(o); return; }
+    if(isJi(g) && isXiong(o)){
+      if(keyBed(g) && occ[o].some(t=>['stove','toilet','master','bedroom'].indexOf(t)>=0)){
+        const sev=(starOf(g)==='延年'||starOf(g)==='生气')?'中忌':'轻忌';
+        push(sev,'对宫相冲', REVERSE_GUA[g]+'('+starOf(g)+'，主'+GUA_DOMAIN[starOf(g)]+')与对宫'+REVERSE_GUA[o]+'('+starOf(o)+')相冲，凶气直冲'+GUA_DOMAIN[starOf(g)]+'。','在对宫'+REVERSE_GUA[o]+'方加隔断或遮挡，减弱对冲。');
+      }
+    }
+    if(isJi(o) && isXiong(g)){
+      if(keyBed(o) && occ[g].some(t=>['stove','toilet'].indexOf(t)>=0)){
+        const sev=(starOf(o)==='延年'||starOf(o)==='生气')?'中忌':'轻忌';
+        push(sev,'对宫相冲', REVERSE_GUA[o]+'('+starOf(o)+'，主'+GUA_DOMAIN[starOf(o)]+')遭对宫'+REVERSE_GUA[g]+'('+starOf(g)+')凶气直冲，不利'+GUA_DOMAIN[starOf(o)]+'。','在'+REVERSE_GUA[g]+'方加隔断或遮挡。');
+      }
+    }
+    handledOpp.add(g); handledOpp.add(o);
+  });
+
+  // E2 大门（伏位）正对对宫厕所 → 入门见污
+  if(has(zhaiGua,'door')){
+    const o=OPPOSITE[zhaiGua];
+    if(has(o,'toilet')){
+      push('中忌','门厕相对','大门（伏位·'+REVERSE_GUA[zhaiGua]+'）正对对宫'+REVERSE_GUA[o]+'之厕所，入门见污，宅运浊滞。','厕所门常闭，内置盐灯/绿植，或加玄关隔断。');
+    }
+  }
+  // E3 大门与灶相邻且为凶方 → 火近宅基
+  if(has(zhaiGua,'door') && stoveGua && ADJ[zhaiGua].indexOf(stoveGua)>=0 && isXiong(stoveGua)){
+    push('轻忌','门灶相邻','大门与灶台落在相邻宫位（'+REVERSE_GUA[stoveGua]+'为'+starOf(stoveGua)+'），火近宅基。','灶口避开门向，或加屏风。');
+  }
+
+  // B1 厕所居不宜方且紧贴某宜居方 → 污气外溢损该宜居方领域
+  guas.forEach(g=>{
+    if(has(g,'toilet') && isXiong(g)){
+      ADJ[g].forEach(a=>{
+        if(isJi(a)){
+          const sev=(starOf(a)==='延年'||starOf(a)==='生气')?'中忌':'轻忌';
+          push(sev,'污气外溢','厕所居'+REVERSE_GUA[g]+'('+starOf(g)+')且紧贴'+REVERSE_GUA[a]+'('+starOf(a)+'，主'+GUA_DOMAIN[starOf(a)]+')，污气外溢损'+GUA_DOMAIN[starOf(a)]+'。','加强'+REVERSE_GUA[a]+'方隔离与通风。');
+        }
+      });
+    }
+  });
+  // B2 灶/厕相邻主卧 → 火/秽气扰休养
+  guas.forEach(g=>{
+    if(has(g,'master')){
+      ADJ[g].forEach(a=>{
+        if(occ[a] && occ[a].indexOf('stove')>=0) push('轻忌','火气扰卧','主卧邻'+REVERSE_GUA[a]+'之灶台，火气扰休养，易烦躁失眠。','灶与主卧间加墙体/门帘隔断。');
+        if(occ[a] && occ[a].indexOf('toilet')>=0) push('中忌','秽气扰卧','主卧邻'+REVERSE_GUA[a]+'之厕所，秽气扰休养，健康受制。','厕所常闭、加强通风，或隔断。');
+      });
+    }
+  });
+
+  // F 正向格局（优点）
+  const xiongAll=['绝命','五鬼','六煞','祸害'];
+  const xiongToilet=xiongAll.filter(s=>{ const g=guaByStar(s); return g && has(g,'toilet'); });
+  if(xiongToilet.length>=2 && jiToilet.length===0){
+    push('优','凶得其所', xiongToilet.map(s=>REVERSE_GUA[guaByStar(s)]+'('+s+')').join('、')+'等不宜方尽得厕所“以污化煞”，且宜居方未受污，不宜得其所。','保持即可，注意厕所通风清洁。');
+  }
+  const jiGood=jis.filter(s=>{ const g=guaByStar(s); return g && (has(g,'master')||has(g,'door')); });
+  if(jiGood.length>=2){
+    push('优','吉得其所', jiGood.map(s=>REVERSE_GUA[guaByStar(s)]+'('+s+')').join('、')+'等宜居方被主卧/大门正确占用，宜居气得用，格局优良。','保持，避免吉方受污或动土。');
+  }
+
+  // 排序：大忌>中忌>轻忌>优
+  const order={'大忌':0,'中忌':1,'轻忌':2,'优':3};
+  res.sort((x,y)=> order[x.sev]-order[y.sev]);
+  return res;
+}
+
+/* ===== 状态 ===== */
+let img=null, W=0, H=0;
+let northAngle=0;            // 图上北方向（0=屏幕上方，顺时针）
+let northSet=false;          // 是否已标定正北（标定后才在图中显示北）
+let grid={x:0,y:0,w:0,h:0};  // 九宫框（图像坐标）；可手动缩放/拖动
+let marks={doors:[], masters:[], bedrooms:[], stove:null, toilets:[]}; // doors/stove 单点语义；doors 可多个，第一个=起伏位主门；masters/bedrooms/toilets 可多个
+let doorGuas=[], masterGuas=[], bedroomGuas=[], stoveGua=null, toiletGuas=[], zhaiGua=null;
+let analysis=null;           // 计算结果
+let doorMixed=false;        // 多个大门分属东四宅/西四宅（坐向混杂）警告标志
+// 多门坐向混杂检测：两个及以上有效大门分属东四宅(坎震巽离)与西四宅(乾坤艮兑)
+function detectDoorMixed(){
+  const v= doorGuas.filter(g=>g && g!=='中');
+  return v.length>=2 && v.some(g=>DONG_SI.indexOf(g)>=0) && v.some(g=>DONG_SI.indexOf(g)<0);
+}
+let markMode='door';         // 'door' | 'master' | 'bedroom' | 'stove' | 'toilet'
+let adjustMode=false;        // 是否处于“调整九宫框”模式
+let modeHint='';             // 当前模式的一句话操作提示（模式切换时更新，refresh 时优先展示）
+let flashConfirm=false, flashTimer=null;   // 退出九宫框调整时的“已确认”绿色闪光过渡
+const MARK_LABELS={door:'大门',master:'主卧',bedroom:'次卧',stove:'灶台',toilet:'厕所'};
+const WEIGHTS={door:2, master:1.5, bedroom:1.0, stove:1.5}; // 门/主卧/次卧/灶加权（八宅以门主灶为三要；主卧为休养重地，权重高于次卧）
+
+/* ===== 方位量化：格中心相对图心屏幕角 - 图上北角 → 八卦 ===== */
+function angleToGua(deg){
+  deg=((deg%360)+360)%360;
+  if(deg<22.5||deg>=337.5) return '坎';
+  if(deg<67.5) return '艮';
+  if(deg<112.5) return '震';
+  if(deg<157.5) return '巽';
+  if(deg<202.5) return '离';
+  if(deg<247.5) return '坤';
+  if(deg<292.5) return '兑';
+  return '乾';
+}
+function guaOfCell(row,col){
+  if(row===1&&col===1) return '中';
+  const cw=grid.w/3, ch=grid.h/3;
+  const ccx=grid.x+(col+0.5)*cw, ccy=grid.y+(row+0.5)*ch;
+  const cx=grid.x+grid.w/2, cy=grid.y+grid.h/2;  // 九宫框中心
+  const dx=ccx-cx, dy=ccy-cy;
+  const sa=Math.atan2(dx,-dy)*180/Math.PI;       // 0=上，顺时针
+  const rel=((sa-northAngle)%360+360)%360;
+  return angleToGua(rel);
+}
+// 图像坐标 → 八卦（落在九宫框外返回 null）
+function guaOfPoint(x,y){
+  if(!grid.w||x<grid.x||x>grid.x+grid.w||y<grid.y||y>grid.y+grid.h) return null;
+  const rx=(x-grid.x)/grid.w, ry=(y-grid.y)/grid.h;
+  const col=Math.min(2,Math.floor(rx*3));
+  const row=Math.min(2,Math.floor(ry*3));
+  return guaOfCell(row,col);
+}
+function starKind(star){
+  if(star==='中宫') return 'zhong';
+  if(star==='伏位'||star==='') return 'fu';
+  if(JI_XING.indexOf(star)>=0) return 'ji';
+  return 'xiong';
+}
+function kindColor(kind){
+  if(kind==='zhong') return 'rgba(120,124,130,.20)';
+  if(kind==='ji') return 'rgba(46,125,50,.32)';
+  if(kind==='fu') return 'rgba(255,152,0,.34)';
+  return 'rgba(198,40,40,.32)';
+}
+function kindTextColor(kind){
+  if(kind==='zhong') return '#546e7a';
+  if(kind==='ji') return '#1b5e20';
+  if(kind==='fu') return '#e65100';
+  return '#b71c1c';
+}
+
+/* ===== 计算九宫（门上起伏位：zhaiGua 即大门所在卦，中心格为中性中宫不计分） ===== */
+// 某宫权重：落在门/主/灶上的宫按 WEIGHTS 加权（八宅以门主灶为三要，影响最大）
+function markWeight(gua){
+  let w=1;
+  if(doorGuas.indexOf(gua)>=0) w=Math.max(w,WEIGHTS.door);
+  if(masterGuas.indexOf(gua)>=0) w=Math.max(w,WEIGHTS.master);
+  if(bedroomGuas.indexOf(gua)>=0) w=Math.max(w,WEIGHTS.bedroom);
+  if(stoveGua && gua===stoveGua) w=Math.max(w,WEIGHTS.stove);
+  return w;
+}
+function compute(){
+  if(!zhaiGua) return null;
+  const cells=[];
+  let sumW=0, wsum=0, sumP=0, pcnt=0;
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+    const gua=guaOfCell(r,c);
+    let star, kind, sc, w=1;
+    if(gua==='中'){ star='中宫'; kind='zhong'; sc=null; }       // 中宫：宅心，中性，不计入评分
+    else {
+      star= YOUNIAN_TABLE[zhaiGua][gua]||'';                     // 大门卦本宫必为伏位
+      kind= starKind(star);
+      sc= SCORE[star]||0;
+      w= markWeight(gua);
+      sumW+=sc*w; wsum+=w;        // 加权
+      sumP+=sc; pcnt++;           // 未加权
+    }
+    cells.push({r,c,gua,star,kind,score:sc,weight:w,dir:REVERSE_GUA[gua]||'中宫'});
+  }
+  const total=Math.round(sumW/wsum);
+  const plainTotal=Math.round(sumP/pcnt);
+  return {cells,total,plainTotal};
+}
+
+/* ===== 绘制 ===== */
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+function redraw(){
+  if(!img) return;
+  cv.width=W; cv.height=H;
+  ctx.clearRect(0,0,W,H);
+  ctx.drawImage(img,0,0,W,H);
+  if(zhaiGua && analysis){
+    const cw=grid.w/3, ch=grid.h/3;
+    // 九宫填充 + 文字（仅九宫框范围内）
+    analysis.cells.forEach(cell=>{
+      const gx=grid.x+cell.c*cw, gy=grid.y+cell.r*ch;
+      ctx.fillStyle=kindColor(cell.kind);
+      ctx.fillRect(gx,gy,cw,ch);
+      ctx.strokeStyle='rgba(255,255,255,.8)';
+      ctx.lineWidth=2;
+      ctx.strokeRect(gx,gy,cw,ch);
+      const cx=gx+cw/2, cy=gy+ch/2;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.lineWidth=3; ctx.strokeStyle='rgba(255,255,255,.95)';
+      ctx.fillStyle=kindTextColor(cell.kind);
+      ctx.font='600 18px sans-serif';
+      ctx.strokeText(cell.dir, cx, cy-34); ctx.fillText(cell.dir, cx, cy-34);
+      ctx.font='700 22px sans-serif';
+      ctx.strokeText(cell.star, cx, cy); ctx.fillText(cell.star, cx, cy);
+      // 不打分：仅显示方位 + 九星 + 吉凶配色，不再叠加“XX分 / ×权重”
+    });
+  }
+  if(northSet) drawCompassLegend();      // 左上角指北图例（标定后一直显示）
+  drawMarks();
+  if(adjustMode) drawGridHandles();
+  if(northSet) drawNorthOnMap();         // 在平面图边缘对应方位显示“北”位置
+  if(flashConfirm) drawConfirmFlash();   // 退出调整时的“已确认”过渡反馈
+}
+function drawOne(m,color,label){
+  ctx.beginPath(); ctx.arc(m.x,m.y,16,0,Math.PI*2);
+  ctx.fillStyle=color+'e6'; ctx.fill();
+  ctx.lineWidth=3; ctx.strokeStyle='#fff'; ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.font='700 14px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(label,m.x,m.y);
+}
+function drawMarks(){
+  marks.doors.forEach(m=>drawOne(m,'#c62828','门'));
+  marks.masters.forEach(m=>drawOne(m,'#1565c0','主'));
+  marks.bedrooms.forEach(m=>drawOne(m,'#1565c0','卧'));
+  if(marks.stove) drawOne(marks.stove,'#ef6c00','灶');
+  marks.toilets.forEach(m=>drawOne(m,'#8e24aa','厕'));
+}
+function handlePositions(){
+  const {x,y,w,h}=grid;
+  return [
+    {id:'nw',x:x,y:y},{id:'n',x:x+w/2,y:y},{id:'ne',x:x+w,y:y},
+    {id:'w',x:x,y:y+h/2},{id:'e',x:x+w,y:y+h/2},
+    {id:'sw',x:x,y:y+h},{id:'s',x:x+w/2,y:y+h},{id:'se',x:x+w,y:y+h}
+  ];
+}
+function drawGridHandles(){
+  const {x,y,w,h}=grid;
+  ctx.save();
+  ctx.strokeStyle='#1a73e8'; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+  ctx.strokeRect(x,y,w,h);
+  ctx.setLineDash([]);
+  handlePositions().forEach(hp=>{
+    ctx.fillStyle='#1a73e8';
+    ctx.fillRect(hp.x-6,hp.y-6,12,12);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.strokeRect(hp.x-6,hp.y-6,12,12);
+  });
+  ctx.fillStyle='#1a73e8'; ctx.font='700 13px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='bottom';
+  ctx.fillText('九宫框调整中 · 拖动边框/手柄缩放', x+w/2, y-4);
+  ctx.restore();
+}
+// 左上角指北图例：显示当前北指针指向（标定后一直可见）
+function drawCompassLegend(){
+  const ox=42, oy=42, len=22;
+  const rad=northAngle*Math.PI/180;
+  const ex=ox+Math.sin(rad)*len, ey=oy-Math.cos(rad)*len;
+  ctx.save();
+  ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(ox,oy,26,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle='#c62828'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ex,ey); ctx.stroke();
+  ctx.fillStyle='#c62828'; ctx.font='700 12px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('北',ex,ey);
+  ctx.restore();
+}
+// 在平面图内对应“真实正北”方位的边缘，画“北”字 + 指向箭头，直观显示北在哪边
+function drawNorthOnMap(){
+  const cx=W/2, cy=H/2;
+  const rad=northAngle*Math.PI/180;
+  const dx=Math.sin(rad), dy=-Math.cos(rad);   // 北方向单位向量（屏幕坐标，北=上）
+  const R=Math.min(W,H)*0.40;
+  const mx=cx+dx*R, my=cy+dy*R;               // 标记中心（图内偏边缘）
+  const al=24;
+  const ax=mx+dx*al, ay=my+dy*al;             // 箭头尖端（朝真实北，指向图外）
+  const bx=mx-dx*al, by=my-dy*al;             // 箭尾（图内）
+  ctx.save();
+  // 箭头杆
+  ctx.strokeStyle='#c62828'; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(ax,ay); ctx.stroke();
+  // 箭头头部
+  const ah=9, px=-dy, py=dx;
+  ctx.beginPath();
+  ctx.moveTo(ax,ay);
+  ctx.lineTo(ax-dx*ah+px*ah*0.7, ay-dy*ah+py*ah*0.7);
+  ctx.lineTo(ax-dx*ah-px*ah*0.7, ay-dy*ah-py*ah*0.7);
+  ctx.closePath(); ctx.fillStyle='#c62828'; ctx.fill();
+  // “北”字（描白边增强可读性）
+  ctx.fillStyle='#c62828'; ctx.font='800 22px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.lineWidth=3; ctx.strokeStyle='rgba(255,255,255,.9)';
+  ctx.strokeText('北', mx, my-2); ctx.fillText('北', mx, my-2);
+  ctx.restore();
+}
+
+/* ===== 报告 ===== */
+function badgeHTML(kind){
+  return kind==='ji'?'<span class="badge ji">吉</span>'
+       : kind==='fu'?'<span class="badge fu">伏</span>'
+       : kind==='zhong'?'<span class="badge zhong">中</span>'
+       : '<span class="badge xiong">凶</span>';
+}
+// 单点诊断：返回 {good, star, kind, tip}（房间类判定宜忌；大门不评好坏）
+function pointDiag(key,g){
+  const st= g==='中'?'中宫':(YOUNIAN_TABLE[zhaiGua][g]||'');
+  const k= g==='中'?'zhong':starKind(st);
+  let good=null, tip='';
+  if(key==='toilet'||key==='stove'||key==='master'||key==='bedroom'){
+    const tbl= ROOM_PROBLEM[key]||ROOM_PROBLEM.bedroom;
+    tip= tbl[st]||'';
+    if(key==='master' && XIONG_XING.indexOf(st)>=0) tip+='（主卧压不宜方，影响更重）';
+    // 判定是否“不好宫位”：厕所忌吉/伏/中；灶/卧忌凶/中
+    const bad= key==='toilet'
+      ? (g==='中' || st==='伏位' || JI_XING.indexOf(st)>=0)
+      : (g==='中' || XIONG_XING.indexOf(st)>=0);
+    good= !bad;
+  }
+  return {good, star:st, kind:k, tip};
+}
+function markLine(key,label,g){
+  if(!g) return '';
+  const st= g==='中'?'中宫':(YOUNIAN_TABLE[zhaiGua][g]||'');
+  const k= g==='中'?'zhong':starKind(st);
+  if(key==='toilet'||key==='stove'||key==='master'||key==='bedroom'){
+    const d=pointDiag(key,g);
+    const mark= d.good?'✓':'⚠';
+    return `<p style="margin:2px 0;">${label}：<b>${REVERSE_GUA[g]||'中宫'}</b> · ${st} ${badgeHTML(k)} · ${mark} ${d.tip}</p>`;
+  }
+  // 大门（起伏位起点）：仅报方位与星，不评好坏
+  return `<p style="margin:2px 0;">${label}：<b>${REVERSE_GUA[g]||'中宫'}</b> · ${st} ${badgeHTML(k)}</p>`;
+}
+// 汇总“优缺点”：单点房间宜忌 + 多宫组合推演（不打分，仅定性）
+function buildProsCons(){
+  const pros=[], cons=[];
+  const addPoint=(key,label,g)=>{
+    if(!g) return;
+    const d=pointDiag(key,g);
+    if(d.good) pros.push(label+'落'+REVERSE_GUA[g]+'('+d.star+')：'+d.tip);
+    else cons.push({area:label+'落'+REVERSE_GUA[g]+'('+d.star+')', text:d.tip+'（上述即会出现的问题）', sev:'点'});
+  };
+  masterGuas.forEach((g,i)=>addPoint('master', masterGuas.length>1?('主卧·'+(i+1)):'主卧', g));
+  bedroomGuas.forEach((g,i)=>addPoint('bedroom', bedroomGuas.length>1?('次卧·'+(i+1)):'次卧', g));
+  if(stoveGua) addPoint('stove','灶台',stoveGua);
+  toiletGuas.forEach((g,i)=>addPoint('toilet', toiletGuas.length>1?('厕所·'+(i+1)):'厕所', g));
+  deduceCombo().forEach(c=>{
+    if(c.sev==='优') pros.push(c.area+'：'+c.text);
+    else cons.push({area:c.area, text:c.text+(c.fix?(' 化解：'+c.fix):''), sev:c.sev});
+  });
+  return {pros,cons};
+}
+function renderProsCons(){
+  const {pros,cons}=buildProsCons();
+  const prosHtml= pros.length
+    ? pros.map(p=>`<li style="margin:4px 0;">${p}</li>`).join('')
+    : '<li style="margin:4px 0;color:var(--sub)">本次标记暂未发现明显优点；可参考下方九宫表，将主卧/大门移至生气·延年·天医等宜居方，厕所压四不宜方以化煞。</li>';
+  const consHtml= cons.length
+    ? cons.map(c=>`<li class="combo-item combo-no" style="margin:5px 0;">${c.area}：${c.text}</li>`).join('')
+    : '<li style="margin:4px 0;color:var(--sub)">未发现明显冲煞，格局基本平稳。</li>';
+  return `<h3 style="margin:14px 0 4px;">优点</h3>
+    <ul style="margin:4px 0 6px 18px;padding:0;">${prosHtml}</ul>
+    <h3 style="margin:14px 0 4px;">缺点与隐患（含会出现的问题）</h3>
+    <ul style="margin:4px 0 6px 0;padding:0;list-style:none;">${consHtml}</ul>`;
+}
+function renderReport(){
+  if(!analysis) return;
+  const grp= DONG_SI.indexOf(zhaiGua)>=0 ? '东四宅':'西四宅';
+  const doorName= REVERSE_GUA[zhaiGua]||'中宫';
+  // 九宫参考表（按吉凶排序，去掉评分/权重两列）
+  const sorted= analysis.cells.slice().sort((a,b)=>{
+    const ji=(s)=> JI_XING.indexOf(s)>=0?0:(s==='伏位'?1:(XIONG_XING.indexOf(s)>=0?2:3));
+    return ji(a.star)-ji(b.star);
+  });
+  let rows='';
+  sorted.forEach(c=>{
+    rows+=`<tr><td>${c.dir}</td><td>${c.star}</td><td>${badgeHTML(c.kind)}</td><td style="text-align:left">${c.star==='中宫'?'宅心中宫，宜保持空旷整洁，不作卧室。':ADVICE[c.star].t}</td></tr>`;
+  });
+  document.getElementById('report').innerHTML=`
+    <p style="margin:4px 0;">门上起伏位：<b>${zhaiGua}宅</b>（主门·${doorName}） · ${grp} · 图上北角度 ${Math.round(northAngle)}°</p>
+    ${doorMixed?`<p class="tag-no">⚠ <b>坐向混杂警告：</b>多个大门分别落在不同方位格局。本工具以<b>主门（第一个大门·${doorName}）</b>为起伏位定宅卦，其余门各自归宫、吉凶不一；建议统一主入口，或择与主门同属${grp}之门为主，避免方向相冲。</p>`:''}
+    <h3 style="margin:10px 0 4px;">各点位落宫诊断</h3>
+    ${doorGuas.map((g,i)=>markLine('door', (doorGuas.length>1?('大门·'+(i+1)):'大门')+(i===0?'·起伏位':''), g)).join('')}
+    ${masterGuas.map((g,i)=>markLine('master', masterGuas.length>1?('主卧·'+(i+1)):'主卧', g)).join('')}
+    ${bedroomGuas.map((g,i)=>markLine('bedroom', bedroomGuas.length>1?('次卧·'+(i+1)):'次卧', g)).join('')}
+    ${marks.stove?markLine('stove','灶台',stoveGua):''}
+    ${toiletGuas.map((g,i)=>markLine('toilet', toiletGuas.length>1?('厕所·'+(i+1)):'厕所', g)).join('')}
+    ${renderProsCons()}
+    <h3 style="margin:14px 0 4px;">九宫参考（方位·九星·功能建议）</h3>
+    <table>
+      <thead><tr><th>方位</th><th>九星</th><th>吉凶</th><th>房间功能建议</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p style="margin:4px 0;font-size:12px;color:var(--sub);">第一个标定的大门即<b>起伏位主门（伏位起点）</b>，决定宅卦；其余大门同样按各自宫位归宫、吉凶不一。九星由主门宅卦向八方飞布。本工具<b>不打分</b>，仅就各宫位吉凶与房间宜忌，列出住宅的<b>优点与缺点（含各宫位会出现的问题）</b>，供你自行调整方位。主卧/次卧/厕所可标多个，各点独立归宫。</p>`;
+}
+
+/* ===== 交互 ===== */
+const fileInput=document.getElementById('file');
+const hint=document.getElementById('hint');
+const genBtn=document.getElementById('gen');
+
+fileInput.addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const im=new Image();
+    im.onload=()=>{
+      img=im; W=im.naturalWidth; H=im.naturalHeight;
+      grid={x:0,y:0,w:W,h:H};   // 九宫框默认覆盖整图
+      cv.style.display='block'; hint.style.display='none';
+      cv.width=W; cv.height=H;
+      redraw();
+    };
+    im.src=ev.target.result;
+  };
+  reader.readAsDataURL(f);
+});
+
+// 指北盘点击
+const compass=document.getElementById('compass');
+const needle=document.getElementById('needle');
+const northVal=document.getElementById('northVal');
+const northRange=document.getElementById('northRange');
+const northNum=document.getElementById('northNum');
+// 统一设置正北角度：圆盘点击 / 滑杆 / 数字框 / 微调按钮都走这里
+function applyNorth(angle){
+  northAngle=((Number(angle)%360)+360)%360;
+  const deg=Math.round(northAngle);
+  northVal.textContent=deg+'°';
+  needle.setAttribute('transform','rotate('+deg+' 50 50)');   // 指针随标定向转动
+  if(northRange) northRange.value=deg;
+  if(northNum) northNum.value=deg;
+  northSet=true;                                                     // 已标定正北：在图中显示北方位置
+  if(!adjustMode && !marks.doors.length){
+    modeHint='已标定正北（'+deg+'°），图中已用红“北”箭头标出北方位置。可调整九宫框，或直接点标点类型落点。';
+  }
+  refresh();
+}
+function setNorthFromEvent(e){
+  const rect=compass.getBoundingClientRect();
+  const cx=rect.left+rect.width/2, cy=rect.top+rect.height/2;
+  const dx=e.clientX-cx, dy=e.clientY-cy;
+  applyNorth(Math.atan2(dx,-dy)*180/Math.PI);
+}
+compass.addEventListener('click',setNorthFromEvent);
+compass.addEventListener('touchstart',e=>{e.preventDefault();setNorthFromEvent(e.touches[0]);},{passive:false});
+// 角度调整栏：滑杆 / 数字框 / 微调按钮 / 北朝上快捷
+if(northRange) northRange.addEventListener('input',()=>applyNorth(northRange.value));
+if(northNum){
+  northNum.addEventListener('input',()=>{ const v=parseInt(northNum.value,10); if(!isNaN(v)) applyNorth(v); });
+  northNum.addEventListener('blur',()=>{ const v=parseInt(northNum.value,10); northNum.value=isNaN(v)?0:((v%360)+360)%360; });
+}
+document.getElementById('northMinus5').addEventListener('click',()=>applyNorth(northAngle-5));
+document.getElementById('northMinus1').addEventListener('click',()=>applyNorth(northAngle-1));
+document.getElementById('northPlus1').addEventListener('click',()=>applyNorth(northAngle+1));
+document.getElementById('northPlus5').addEventListener('click',()=>applyNorth(northAngle+5));
+document.getElementById('northUp').addEventListener('click',()=>applyNorth(0));
+
+// 标定点位（点击 canvas）→ 按当前 markMode 记录；门上起伏位：大门卦即伏位起点。
+// 同类型点击已有标记 → 移除该标记（便于误标时撤销）；否则新增（卧室/厕所可多个）。
+cv.addEventListener('click',e=>{
+  if(!img||adjustMode) return;          // 调整九宫框时不落点
+  const rect=cv.getBoundingClientRect();
+  const p=toImg(e);
+  const tol=20*(W/rect.width);
+  if(removeNearby(p,tol)) return;
+  const g=guaOfPoint(p.x,p.y);
+  if(markMode==='door' && marks.doors.length===0 && g==='中'){ alert('主门（第一个大门）不宜落在房屋正中心，请点击偏外侧的方位（如北/东/南/西等八宫之一）。'); return; }
+  if(markMode==='door') marks.doors.push({x:p.x,y:p.y});
+  else if(markMode==='master') marks.masters.push({x:p.x,y:p.y});
+  else if(markMode==='bedroom') marks.bedrooms.push({x:p.x,y:p.y});
+  else if(markMode==='stove') marks.stove={x:p.x,y:p.y};
+  else if(markMode==='toilet') marks.toilets.push({x:p.x,y:p.y});
+  refresh();
+});
+function removeNearby(p,tol){
+  const near=m=> m && Math.abs(m.x-p.x)<=tol && Math.abs(m.y-p.y)<=tol;
+  if(markMode==='door'){
+    const i=marks.doors.findIndex(near);
+    if(i>=0){ marks.doors.splice(i,1); refresh(); return true; }
+  }
+  if(markMode==='stove' && near(marks.stove)){ marks.stove=null; refresh(); return true; }
+  if(markMode==='master'){
+    const i=marks.masters.findIndex(near);
+    if(i>=0){ marks.masters.splice(i,1); refresh(); return true; }
+  }
+  if(markMode==='bedroom'){
+    const i=marks.bedrooms.findIndex(near);
+    if(i>=0){ marks.bedrooms.splice(i,1); refresh(); return true; }
+  }
+  if(markMode==='toilet'){
+    const i=marks.toilets.findIndex(near);
+    if(i>=0){ marks.toilets.splice(i,1); refresh(); return true; }
+  }
+  return false;
+}
+
+// 标记类型切换：若处于九宫框调整态，点击标点类型即自动结束调整并确认当前框选区域
+document.querySelectorAll('.mark-mode').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const fromAdjust= adjustMode;
+    if(adjustMode) exitAdjust(null);                 // 自动结束九宫框调整、确认区域（触发确认闪光）
+    markMode=btn.dataset.mode;
+    document.querySelectorAll('.mark-mode').forEach(b=>b.classList.toggle('active',b===btn));
+    modeHint='已选「'+MARK_LABELS[markMode]+'」，点击平面图对应位置落点。';
+    const msg= fromAdjust
+      ? ('已确认九宫框 ✓ 进入「'+MARK_LABELS[markMode]+'」标点状态，点击平面图对应位置落点。')
+      : modeHint;
+    setStatus(msg,'');
+  });
+});
+
+// 清除所有标记
+document.getElementById('clearMarks').addEventListener('click',()=>{
+  marks={doors:[],masters:[],bedrooms:[],stove:null,toilets:[]}; refresh();
+});
+
+// 调整九宫框 开关（进入调整 / 确认并退出，两种方式均可回到标点态）
+const adjustBtn=document.getElementById('adjustToggle');
+adjustBtn.addEventListener('click',()=>{
+  if(adjustMode) exitAdjust('已确认九宫框 ✓ 现在可点标点类型，再点平面图对应位置落点。');
+  else enterAdjust();
+});
+
+/* ===== 模式切换（九宫框调整 ↔ 标点定位）统一控制 ===== */
+function setStatus(t,warn){ const s=document.getElementById('status'); s.className=warn?'warn':''; s.textContent=t||''; }
+function paintModeUI(){
+  adjustBtn.classList.toggle('active',adjustMode);
+  adjustBtn.textContent= adjustMode?'完成调整（确认）':'调整九宫框';
+  cv.style.cursor= adjustMode?'move':'default';
+  redraw();
+}
+function enterAdjust(){
+  adjustMode=true;
+  modeHint='已进入九宫框调整：拖拽移动、四角缩放对准房屋主体（四边与墙外缘对齐）；点任一标点类型或再次点「调整九宫框」即确认框并退出。';
+  paintModeUI();
+  setStatus(modeHint,'');
+}
+function exitAdjust(confirmedMsg){
+  adjustMode=false;
+  flashConfirm=true;                       // 触发“已确认”绿色闪光过渡
+  if(flashTimer) clearTimeout(flashTimer);
+  flashTimer=setTimeout(()=>{ flashConfirm=false; flashTimer=null; redraw(); }, 750);
+  paintModeUI();                           // 内部 redraw 会绘制确认闪光
+  if(confirmedMsg) setStatus(confirmedMsg,'');
+}
+function drawConfirmFlash(){
+  const {x,y,w,h}=grid;
+  ctx.save();
+  ctx.strokeStyle='#2e7d32'; ctx.lineWidth=3; ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle='#2e7d32'; ctx.font='700 14px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='bottom';
+  ctx.fillText('已确认九宫框 ✓', x+w/2, y-6);
+  ctx.restore();
+}
+
+/* ===== 九宫框拖拽缩放 ===== */
+function toImg(e){
+  const rect=cv.getBoundingClientRect();
+  return {x:(e.clientX-rect.left)*(W/rect.width), y:(e.clientY-rect.top)*(H/rect.height), rect};
+}
+function applyResize(handle,mx,my,g0){
+  const MIN=40;
+  let nl=g0.x, nt=g0.y, nr=g0.x+g0.w, nb=g0.y+g0.h;
+  if(handle.indexOf('w')>=0) nl=Math.min(mx, nr-MIN);
+  if(handle.indexOf('e')>=0) nr=Math.max(mx, nl+MIN);
+  if(handle.indexOf('n')>=0) nt=Math.min(my, nb-MIN);
+  if(handle.indexOf('s')>=0) nb=Math.max(my, nt+MIN);
+  nl=Math.max(0,Math.min(nl,W-g0.w));   // 夹在图像内（宽高不变，仅平移）
+  nt=Math.max(0,Math.min(nt,H-g0.h));
+  // 重新夹取避免越界
+  nl=Math.max(0,Math.min(nl, W-(nr-nl)));
+  nt=Math.max(0,Math.min(nt, H-(nb-nt)));
+  nr=Math.min(W, nl+(nr-nl));
+  nb=Math.min(H, nt+(nb-nt));
+  return {x:nl,y:nt,w:nr-nl,h:nb-nt};
+}
+function applyMove(mx,my,g0,dx,dy){
+  let nx=mx-dx, ny=my-dy;
+  nx=Math.max(0,Math.min(nx, W-g0.w));
+  ny=Math.max(0,Math.min(ny, H-g0.h));
+  return {x:nx,y:ny,w:g0.w,h:g0.h};
+}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{
+  if(!img||!adjustMode) return;
+  const p=toImg(e);
+  const tol=12*(W/p.rect.width);
+  let hit=null;
+  for(const hp of handlePositions()){
+    if(Math.abs(p.x-hp.x)<=tol && Math.abs(p.y-hp.y)<=tol){ hit=hp.id; break; }
+  }
+  if(hit){ drag={type:'resize',handle:hit,g0:{...grid}}; }
+  else if(p.x>=grid.x&&p.x<=grid.x+grid.w&&p.y>=grid.y&&p.y<=grid.y+grid.h){
+    drag={type:'move',g0:{...grid},dx:p.x-grid.x,dy:p.y-grid.y};
+  }
+  if(drag){ cv.setPointerCapture(e.pointerId); e.preventDefault(); }
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  const p=toImg(e);
+  if(drag.type==='resize') grid=applyResize(drag.handle,p.x,p.y,drag.g0);
+  else grid=applyMove(p.x,p.y,drag.g0,drag.dx,drag.dy);
+  refresh();
+});
+function endDrag(e){ if(drag){ try{cv.releasePointerCapture(e.pointerId);}catch(_){} drag=null; } }
+cv.addEventListener('pointerup',endDrag);
+cv.addEventListener('pointercancel',endDrag);
+
+function recomputeMarkGuas(){
+  doorGuas= marks.doors.map(m=>guaOfPoint(m.x,m.y));
+  masterGuas= marks.masters.map(m=>guaOfPoint(m.x,m.y));
+  bedroomGuas= marks.bedrooms.map(m=>guaOfPoint(m.x,m.y));
+  stoveGua= marks.stove?guaOfPoint(marks.stove.x,marks.stove.y):null;
+  toiletGuas= marks.toilets.map(m=>guaOfPoint(m.x,m.y));
+  zhaiGua= (doorGuas[0] && doorGuas[0]!=='中') ? doorGuas[0] : null;   // 门上起伏位：第一个大门即主门/伏位起点
+  doorMixed= detectDoorMixed();   // 多门分属东四宅/西四宅（坐向混杂）检测
+}
+function refresh(){
+  recomputeMarkGuas();
+  analysis= compute();
+  redraw();
+  const statusEl=document.getElementById('status');
+  if(marks.doors.length && !zhaiGua){
+    statusEl.className='warn';
+    statusEl.textContent='注意：主门（第一个大门）标记不在九宫框内或落在正中心，请调整九宫框或重新标大门。';
+  } else if(doorMixed){
+    statusEl.className='warn';
+    statusEl.textContent='⚠ 警告：多个大门分别落在不同方位格局（坐向混杂）。本工具以主门（第一个大门）为起伏位定宅卦，其余门吉凶不一，建议统一主入口或择吉门为主。';
+  } else if(modeHint){
+    statusEl.className=''; statusEl.textContent=modeHint;
+  } else if(!marks.doors.length){
+    statusEl.className=''; statusEl.textContent='提示：先点“大门”再点平面图上的大门位置（可标多个，第一个为起伏位主门）。';
+  } else { statusEl.className=''; statusEl.textContent=''; }
+  const ready= img && zhaiGua && analysis;
+  genBtn.disabled=!ready;
+  document.getElementById('exportImg').disabled=!ready;
+  document.getElementById('exportTxt').disabled=!ready;
+  document.getElementById('suggestBtn').disabled=!ready;
+  // 报告仅在点击「生成环境分析报告」时生成（见 genBtn 监听）；未就绪时清空报告区，避免残留旧报告
+  if(!ready) document.getElementById('report').innerHTML='<p class="sug-text">标好大门与房间后，点击「生成环境分析报告」即可生成。</p>';
+}
+
+// 导出叠加图
+document.getElementById('exportImg').addEventListener('click',()=>{
+  const a=document.createElement('a');
+  a.download='平面环境分析_'+zhaiGua+'宅.png';
+  a.href=cv.toDataURL('image/png');
+  a.click();
+});
+
+// 导出分析报告
+document.getElementById('exportTxt').addEventListener('click',()=>{
+  if(!analysis) return;
+  const grp= DONG_SI.indexOf(zhaiGua)>=0?'东四宅':'西四宅';
+  const doorName=REVERSE_GUA[zhaiGua]||'中宫';
+  const line=(key,label,g)=>{
+    if(!g) return '';
+    const st= g==='中'?'中宫':(YOUNIAN_TABLE[zhaiGua][g]||'');
+    if(key==='toilet'||key==='stove'||key==='master'||key==='bedroom'){
+      const d=pointDiag(key,g);
+      const mark= d.good?'✓':'⚠';
+      return `${label}：${REVERSE_GUA[g]||'中宫'} · ${st} · ${mark} ${d.tip}\n`;
+    }
+    return `${label}：${REVERSE_GUA[g]||'中宫'} · ${st}\n`;
+  };
+  let txt=`平面环境分析报告（门上起伏位 · 不打分，仅列优缺点）
+大门方位：${doorName} · 伏位（起伏位起点，第一个大门）　${grp}　图上北角度：${Math.round(northAngle)}°
+`;
+  if(doorMixed) txt+=`⚠ 坐向混杂警告：多个大门分别落在不同方位格局。本工具以主门（${doorName}·${grp}）为起伏位定宅卦，其余门吉凶不一，建议统一主入口或择吉门为主。\n`;
+  doorGuas.forEach((g,i)=>txt+=line('door',(doorGuas.length>1?('大门·'+(i+1)):'大门')+(i===0?'·起伏位':''),g));
+  masterGuas.forEach((g,i)=>txt+=line('master',masterGuas.length>1?('主卧·'+(i+1)):'主卧',g));
+  bedroomGuas.forEach((g,i)=>txt+=line('bedroom',bedroomGuas.length>1?('次卧·'+(i+1)):'次卧',g));
+  if(stoveGua) txt+=line('stove','灶台',stoveGua);
+  toiletGuas.forEach((g,i)=>txt+=line('toilet',toiletGuas.length>1?('厕所·'+(i+1)):'厕所',g));
+  // 优缺点汇总（不打分，仅定性）
+  const {pros,cons}=buildProsCons();
+  txt+='\n【优点】\n';
+  txt+= pros.length? pros.map(p=>'· '+p).join('\n')+'\n' : '· 暂无明显优点；可参考九宫表将卧室/大门移至宜居方、厕所压不宜方。\n';
+  txt+='\n【缺点与隐患（会出现的问题）】\n';
+  txt+= cons.length? cons.map(c=>'· '+c.area+'：'+c.text).join('\n')+'\n' : '· 未发现明显冲煞，格局基本平稳。\n';
+  // 九宫参考表（方位/九星/吉凶/功能建议，无评分）
+  txt+='\n九宫参考（方位\t九星\t吉凶\t功能建议）：\n';
+  const sorted=analysis.cells.slice().sort((a,b)=>{
+    const ji=(s)=> JI_XING.indexOf(s)>=0?0:(s==='伏位'?1:(XIONG_XING.indexOf(s)>=0?2:3));
+    return ji(a.star)-ji(b.star);
+  });
+  sorted.forEach(c=>{
+    const k=c.kind==='ji'?'吉':c.kind==='fu'?'伏':c.kind==='zhong'?'中':'凶';
+    const adv= c.star==='中宫'?'宅心中宫，宜空旷整洁':'宜'+ADVICE[c.star].r;
+    txt+=`${c.dir}\t${c.star}\t${k}\t${adv}\n`;
+  });
+  const b=new Blob([txt],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');
+  a.download='平面环境分析报告_'+zhaiGua+'宅.txt';
+  a.href=URL.createObjectURL(b); a.click();
+});
+
+/* ===== 灶台 / 厕所 调整建议（方位建议图） ===== */
+// 灶（饮食之火，一家之主）：宜吉方（生气·延年·天医），伏位平稳可用，凶方与中宫忌。
+// 厕（排污之地）：宜四凶方（以污化煞），吉方/伏位/中宫忌。
+function stoveAdv(star){
+  if(star==='中宫') return '忌';
+  if(star==='伏位') return '可';               // 伏位平稳可用（非最旺）
+  if(JI_XING.indexOf(star)>=0) return '宜';   // 生气·延年·天医 三吉方
+  return '忌';                       // 四凶方不宜安灶（尤其绝命/五鬼）
+}
+function toiletAdv(star){
+  if(star==='中宫') return '忌';
+  if(star==='伏位') return '忌';               // 犯冲伏位
+  if(JI_XING.indexOf(star)>=0) return '忌';   // 吉方忌污
+  return '宜';                       // 四凶方排污化煞
+}
+function buildSuggestion(){
+  const stoveGood=[],stoveBad=[],toiletGood=[],toiletBad=[];
+  analysis.cells.forEach(c=>{
+    if(c.gua==='中'){ stoveBad.push(c.dir); toiletBad.push(c.dir); return; }
+    if(stoveAdv(c.star)==='宜') stoveGood.push(c.dir);
+    if(stoveAdv(c.star)==='忌') stoveBad.push(c.dir);
+    if(toiletAdv(c.star)==='宜') toiletGood.push(c.dir);
+    if(toiletAdv(c.star)==='忌') toiletBad.push(c.dir);
+  });
+  const doorConflict = !!stoveGua && stoveGua===zhaiGua;   // 灶与大门同宫→门灶相冲
+  return {stoveGood,stoveBad,toiletGood,toiletBad,doorConflict};
+}
+function roundRect(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+function drawTag(c,x,y,label,lvl){
+  const w=74,h=30;
+  let bg,fg,txt;
+  if(lvl==='宜'){ bg='#e8f5e9'; fg='#2e7d32'; txt='宜'+label; }
+  else if(lvl==='忌'){ bg='#ffebee'; fg='#c62828'; txt='忌'+label; }
+  else { bg='#fff3e0'; fg='#e65100'; txt='可'+label; }
+  c.fillStyle=bg; roundRect(c,x,y,w,h,7); c.fill();
+  c.strokeStyle=fg; c.lineWidth=1.5; roundRect(c,x,y,w,h,7); c.stroke();
+  c.fillStyle=fg; c.font='600 15px sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+  c.fillText(txt, x+w/2, y+h/2);
+}
+const POS={ '乾':[0,0],'坎':[0,1],'艮':[0,2], '兑':[1,0],'中':[1,1],'震':[1,2], '坤':[2,0],'离':[2,1],'巽':[2,2] };
+function generateAdviceImage(){
+  const W2=760, H2=860;
+  const adviceCv=document.getElementById('adviceCv');
+  adviceCv.width=W2; adviceCv.height=H2;
+  const c=adviceCv.getContext('2d');
+  c.clearRect(0,0,W2,H2);
+  c.fillStyle='#fafbfc'; c.fillRect(0,0,W2,H2);
+
+  // 标题 / 副标题 / 图例
+  c.fillStyle='#2c2c2a'; c.textAlign='center'; c.textBaseline='middle';
+  c.font='700 23px sans-serif';
+  c.fillText('平面环境方位建议图 · '+zhaiGua+'宅（门上起伏位）', W2/2, 34);
+  c.font='13px sans-serif'; c.fillStyle='#6b6f76';
+  c.fillText('上北下南 · 左西右东　图上北角度 '+Math.round(northAngle)+'°　'+(DONG_SI.indexOf(zhaiGua)>=0?'东四宅':'西四宅'), W2/2, 58);
+  c.font='12px sans-serif';
+  c.fillStyle='#2e7d32'; c.fillText('■ 宜(绿)=可放', W2/2-150, 80);
+  c.fillStyle='#c62828'; c.fillText('■ 忌(红)=不可放', W2/2-10, 80);
+  c.fillStyle='#e65100'; c.fillText('■ 可(橙)=平稳可用', W2/2+130, 80);
+
+  // 九宫网格
+  const gx0=95, gy0=104, cw=190, ch=190;
+  analysis.cells.forEach(cell=>{
+    const p=POS[cell.gua]; const r=p[0], col=p[1];
+    const x=gx0+col*cw, y=gy0+r*ch;
+    c.fillStyle=kindColor(cell.kind); c.fillRect(x,y,cw,ch);
+    c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=2; c.strokeRect(x,y,cw,ch);
+    const cx=x+cw/2;
+    c.fillStyle=kindTextColor(cell.kind);
+    c.textAlign='center'; c.textBaseline='middle';
+    c.font='600 18px sans-serif'; c.fillText(cell.dir, cx, y+24);
+    c.font='700 27px sans-serif'; c.fillText(cell.star, cx, y+66);
+    drawTag(c, x+16, y+100, '灶', stoveAdv(cell.star));
+    drawTag(c, x+100, y+100, '厕', toiletAdv(cell.star));
+  });
+
+  // 底部结论
+  const s=buildSuggestion();
+  const fx=gx0, fy=gy0+3*ch+22;
+  c.textAlign='left'; c.textBaseline='top'; c.fillStyle='#2c2c2a';
+  const line=(txt,i,color)=>{ c.fillStyle=color||'#2c2c2a'; c.font='600 14px sans-serif'; c.fillText(txt, fx, fy+i*27); };
+  line('【灶台宜放】'+(s.stoveGood.join('·')||'—')+'　（生气·延年·天医三宜居方，灶口宜朝宜居方向）', 0);
+  line('【灶台忌放】'+s.stoveBad.join('·')+'　（不宜方·中宫；忌与大门同宫）', 1, '#b71c1c');
+  line('【厕所宜放】'+(s.toiletGood.join('·')||'—')+'　（四不宜方，以污化煞）', 2);
+  line('【厕所忌放】'+s.toiletBad.join('·')+'　（宜居方·伏位·中宫犯冲）', 3, '#b71c1c');
+  if(s.doorConflict){
+    c.fillStyle='#c62828'; c.font='600 14px sans-serif';
+    c.fillText('⚠ 灶台与大门同宫（'+REVERSE_GUA[zhaiGua]+'），门灶相冲，建议错开方位。', fx, fy+4*27);
+  }
+  if(doorMixed){
+    c.fillStyle='#c62828'; c.font='600 14px sans-serif';
+    c.fillText('⚠ 多个大门分属东四宅与西四宅（坐向混杂），建议统一主入口或择吉门为主。', fx, fy+5*27);
+  }
+
+  // 文字建议面板
+  document.getElementById('adviceText').innerHTML=`
+    <p class="sug-text"><b>灶台好的宫位：</b><span class="tag-ok">${s.stoveGood.join('、')||'—'}</span>（生气·延年·天医三宜居方；伏位平稳可用）。<b>忌放：</b><span class="tag-no">${s.stoveBad.join('、')}</span>。</p>
+    <p class="sug-text"><b>厕所好的宫位：</b><span class="tag-ok">${s.toiletGood.join('、')||'—'}</span>（四不宜方，以污化煞）。<b>忌放：</b><span class="tag-no">${s.toiletBad.join('、')}</span>。</p>
+    ${s.doorConflict?'<p class="sug-text tag-no">⚠ 灶台与大门同宫（'+REVERSE_GUA[zhaiGua]+'），门灶相冲，建议错开方位。</p>':''}
+    ${doorMixed?'<p class="sug-text tag-no">⚠ <b>坐向混杂警告：</b>多个大门分别落在不同方位格局。本工具以主门（'+REVERSE_GUA[zhaiGua]+'·'+(DONG_SI.indexOf(zhaiGua)>=0?'东四宅':'西四宅')+'）为起伏位定宅卦，其余门吉凶不一，建议统一主入口或择与主门同属'+(DONG_SI.indexOf(zhaiGua)>=0?'东四宅':'西四宅')+'之门为主。</p>':''}
+    ${(()=>{ const nc=deduceCombo().filter(c=>c.sev!=='优'); return nc.length?'<p class="sug-text tag-no">⚠ <b>格局组合提示：</b>'+nc.map(c=>c.sev+'·'+c.area).join('；')+'（详见环境分析报告「缺点与隐患」）。</p>':''; })()}
+    <p class="sug-text">原则：灶为一家饮食之火，宜居方、忌不宜方与中宫；厕为排污之地，宜不宜方、忌宜居方/伏位/中宫。图中<b>绿=宜放</b>、<b style="color:#c62828">红=忌放</b>、<b style="color:#e65100">橙=平稳可用</b>。</p>
+    <p class="sug-text"><b>放错位置的不良影响：</b>灶压<b>绝命</b>→破财损丁、刀伤血光重病；压<b>五鬼</b>→火灾口舌、家人暴躁；占<b>中宫</b>→心腹脾胃之疾。厕压<b>生气/延年/天医</b>→败财损丁、损寿、多病；占<b>中宫</b>→全家健康受损。卧室压<b>绝命</b>→重病短寿意外（主卧尤忌）；压<b>五鬼/六煞/祸害</b>→多梦惊悸、桃花外遇、口舌官非。</p>`;
+
+  // 下载链接
+  const a=document.getElementById('adviceDownload');
+  a.href=adviceCv.toDataURL('image/png');
+  a.download='平面环境方位建议图_'+zhaiGua+'宅.png';
+
+  document.getElementById('adviceModal').style.display='flex';
+}
+document.getElementById('suggestBtn').addEventListener('click',()=>{ if(analysis) generateAdviceImage(); });
+document.getElementById('adviceClose').addEventListener('click',()=>{ document.getElementById('adviceModal').style.display='none'; });
+document.getElementById('adviceModal').addEventListener('click',e=>{ if(e.target.id==='adviceModal') e.currentTarget.style.display='none'; });
+
+genBtn.addEventListener('click',()=>{ if(analysis) renderReport(); });
+</script>
+</body>
+</html>
