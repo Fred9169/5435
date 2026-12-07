@@ -412,11 +412,10 @@ function angleToGua(deg){
 }
 function guaOfCell(row,col){
   if(row===1&&col===1) return '中';
-  const cw=grid.w/3, ch=grid.h/3;
-  const ccx=grid.x+(col+0.5)*cw, ccy=grid.y+(row+0.5)*ch;
-  const cx=grid.x+grid.w/2, cy=grid.y+grid.h/2;  // 九宫框中心
-  const dx=ccx-cx, dy=ccy-cy;
-  const sa=Math.atan2(dx,-dy)*180/Math.PI;       // 0=上，顺时针
+  // 用格索引(而非格中心像素)定方位：九宫是把房屋均分九份、每格对应一方位扇区，
+  // 与九宫框宽高比无关。若用像素偏移，框被拉成宽/高矩形时整列会被压到同一卦。
+  const relX=col-1, relY=row-1;                   // -1 / 0 / 1
+  const sa=Math.atan2(relX,-relY)*180/Math.PI;    // 0=上，顺时针
   const rel=((sa-northAngle)%360+360)%360;
   return angleToGua(rel);
 }
